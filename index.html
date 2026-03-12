@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sistema de Registro</title>
+
+<style>
+body{
+    font-family: Arial;
+    margin:0;
+    background:#f2f2f2;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+/* CONTENEDORES */
+.pantalla{
+    display:none;
+    width:450px;
+    background:white;
+    padding:30px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,0.2);
+}
+.activa{ display:block; }
+
+input, select{
+    width:100%;
+    padding:10px;
+    margin:8px 0;
+    border-radius:5px;
+    border:1px solid #ccc;
+}
+
+button{
+    background:#c21c2b;
+    color:white;
+    border:none;
+    padding:10px;
+    border-radius:5px;
+    cursor:pointer;
+    width:100%;
+}
+button:hover{ background:#a51522; }
+
+.label{ font-weight:bold; margin-top:10px; }
+.dato{
+    padding:8px;
+    background:#f7f7f7;
+    border:1px solid #ddd;
+    border-radius:5px;
+}
+
+/* TARJETAS */
+.grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
+    margin-top:20px;
+}
+.card{
+    border:1px solid #ddd;
+    padding:10px;
+    border-radius:8px;
+    text-align:center;
+    background:#ffffff;
+}
+.card button{
+    background:#4a90e2;
+    margin-top:5px;
+}
+
+#datosPersonales{ display:none; }
+</style>
+</head>
+
+<body>
+
+<!-- PANTALLA 1 -->
+<div class="pantalla activa" id="pantalla1">
+<h3>Seleccionar Usuario</h3>
+<select id="rol">
+<option>OPERADOR MRP</option>
+<option>ADMINISTRADOR</option>
+</select>
+<button onclick="siguiente(2)">Continuar</button>
+</div>
+
+<!-- PANTALLA 2 -->
+<div class="pantalla" id="pantalla2">
+<h3>Login</h3>
+<input id="loginCurp" type="text" placeholder="CURP (Usuario)">
+<input type="password" placeholder="Contraseña">
+<input type="password" placeholder="PIN (4 dígitos)" maxlength="4">
+<button onclick="siguiente(3)">Ingresar</button>
+</div>
+
+<!-- PANTALLA 3 -->
+<div class="pantalla" id="pantalla3">
+<h3>Validación de CURP</h3>
+<input id="curpInput" type="text" placeholder="Ingrese CURP">
+<button onclick="buscarCurp()">Validar CURP</button>
+
+<div id="datosPersonales">
+
+<div class="label">Nombre</div><div class="dato" id="nombre"></div>
+<div class="label">Primer Apellido</div><div class="dato" id="paterno"></div>
+<div class="label">Segundo Apellido</div><div class="dato" id="materno"></div>
+<div class="label">Fecha de Nacimiento</div><div class="dato" id="fecha"></div>
+<div class="label">Edad</div><div class="dato" id="edad"></div>
+<div class="label">Sexo</div><div class="dato" id="sexo"></div>
+<div class="label">Nacionalidad</div><div class="dato" id="nacionalidad"></div>
+<div class="label">Documento Probatorio</div><div class="dato" id="documento"></div>
+<div class="label">Fecha de Registro</div><div class="dato" id="registro"></div>
+<div class="label">Número de Acta</div><div class="dato" id="acta"></div>
+<div class="label">Entidad de Nacimiento</div><div class="dato" id="entidad"></div>
+
+<div class="label">Correo Electrónico</div>
+<input type="email" id="correo" placeholder="correo@ejemplo.com">
+
+<br><br>
+<button onclick="siguiente(4)">ACEPTO QUE LOS DATOS PERSONALES MOSTRADOS SON AUTÉNTICOS</button>
+
+</div>
+</div>
+
+<!-- PANTALLA 4 -->
+<div class="pantalla" id="pantalla4">
+<h3>Registro de Biométricos</h3>
+
+<div class="grid">
+
+<div class="card">
+<h4>Firma</h4>
+<button onclick="abrirFirma()">Capturar</button>
+<button onclick="guardarFirma()">Guardar</button>
+</div>
+
+<div class="card">
+<h4>Fotografía</h4>
+<button onclick="abrirCamara('foto')">Capturar</button>
+<button onclick="guardarFoto()">Guardar</button>
+</div>
+
+<div class="card">
+<h4>Huella</h4>
+<button onclick="abrirCamara('huella')">Capturar</button>
+<button onclick="guardarHuella()">Guardar</button>
+</div>
+
+<div class="card">
+<h4>Documento</h4>
+<button onclick="abrirCamara('documento')">Capturar</button>
+<button onclick="guardarDocumento()">Guardar</button>
+</div>
+
+</div>
+
+<br>
+<button onclick="concluirRegistro()" style="background:#28a745;">CONCLUIR REGISTRO</button>
+
+</div>
+
+<!-- MODAL FIRMA -->
+<div id="modalFirma" style="
+    display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(0,0,0,0.6); padding-top:50px; text-align:center;">
+    
+    <div style="background:white; padding:20px; width:90%; max-width:500px; margin:auto; border-radius:10px;">
+        <h3>Firmar</h3>
+        <canvas id="canvasFirma" width="400" height="200" style="border:1px solid #000;"></canvas>
+        <br><br>
+        <button onclick="limpiarFirma()">Limpiar</button>
+        <button onclick="cerrarFirma()">Cerrar</button>
+    </div>
+</div>
+
+<!-- MODAL CAMARA -->
+<div id="modalCamara" style="
+    display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(0,0,0,0.6); padding-top:50px; text-align:center;">
+    
+    <div style="background:white; padding:20px; width:90%; max-width:500px; margin:auto; border-radius:10px;">
+        <h3>Capturar con Cámara</h3>
+        <video id="videoCamara" width="350" height="250" autoplay style="border:1px solid black;"></video>
+        <br><br>
+        <button onclick="tomarFoto()">Tomar Foto</button>
+        <button onclick="cerrarCamara()">Cerrar</button>
+    </div>
+</div>
+
+<script>
+
+/* BASE DE DATOS */
+let baseDatos = [
+    {
+        CURP: "MATH000725HNTGPCA0",
+        Nombre: "HECTOR",
+        PrimerApellido: "MAGDALENO",
+        SegundoApellido: "TAPIA",
+        FechaNacimiento: "2000-07-25",
+        Edad: 24,
+        Sexo: "HOMBRE",
+        Nacionalidad: "MEXICANA",
+        DocumentoProbatorio: "ACTA DE NACIMIENTO",
+        FechaRegistro: "2000-07-26",
+        NumeroActa: "A123456",
+        EntidadNacimiento: "NAYARIT"
+    }
+];
+
+/* CAMBIO DE PANTALLA */
+function siguiente(num){
+    document.querySelectorAll(".pantalla").forEach(p=>p.classList.remove("activa"));
+    document.getElementById("pantalla"+num).classList.add("activa");
+}
+
+/* VALIDAR CURP */
+function buscarCurp(){
+    let curp=document.getElementById("curpInput").value.trim().toUpperCase();
+    let persona = baseDatos.find(p=>p.CURP===curp);
+
+    if(!persona){ alert("CURP no encontrada."); return; }
+
+    document.getElementById("nombre").innerText=persona.Nombre;
+    document.getElementById("paterno").innerText=persona.PrimerApellido;
+    document.getElementById("materno").innerText=persona.SegundoApellido;
+    document.getElementById("fecha").innerText=persona.FechaNacimiento;
+    document.getElementById("edad").innerText=persona.Edad;
+    document.getElementById("sexo").innerText=persona.Sexo;
+    document.getElementById("nacionalidad").innerText=persona.Nacionalidad;
+    document.getElementById("documento").innerText=persona.DocumentoProbatorio;
+    document.getElementById("registro").innerText=persona.FechaRegistro;
+    document.getElementById("acta").innerText=persona.NumeroActa;
+    document.getElementById("entidad").innerText=persona.EntidadNacimiento;
+
+    document.getElementById("datosPersonales").style.display="block";
+}
+
+/* ========================
+   FIRMA (CANVAS)
+======================== */
+let canvas=null, ctx=null, dibujando=false, firmaGuardada=null;
+
+function abrirFirma(){
+    document.getElementById("modalFirma").style.display="block";
+    canvas=document.getElementById("canvasFirma");
+    ctx=canvas.getContext("2d");
+
+    canvas.onmousedown = e => { dibujando=true; ctx.moveTo(e.offsetX,e.offsetY); }
+    canvas.onmousemove = e => { if(dibujando){ ctx.lineTo(e.offsetX,e.offsetY); ctx.stroke(); }}
+    canvas.onmouseup = ()=> dibujando=false;
+}
+
+function limpiarFirma(){ ctx.clearRect(0,0,canvas.width,canvas.height); }
+function cerrarFirma(){ document.getElementById("modalFirma").style.display="none"; }
+function guardarFirma(){
+    firmaGuardada = canvas.toDataURL();
+    alert("Firma guardada ✔️");
+}
+
+/* ========================
+   CÁMARA COMPATIBLE PC + ANDROID + IPHONE
+======================== */
+let tipoCaptura=null, stream=null;
+let fotoGuardada=null, huellaGuardada=null, documentoGuardado=null;
+
+async function abrirCamara(tipo){
+    tipoCaptura=tipo;
+
+    document.getElementById("modalCamara").style.display="block";
+    let video=document.getElementById("videoCamara");
+
+    try {
+        let config = {
+            video: { facingMode: "user" },
+            audio: false
+        };
+
+        // iPhone necesita un formato especial
+        if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+            config = { video: true, audio: false };
+        }
+
+        stream = await navigator.mediaDevices.getUserMedia(config);
+        video.srcObject = stream;
+
+    } catch (error) {
+        console.error("ERROR CÁMARA:", error);
+        alert("⚠ No se pudo abrir la cámara. Revisa permisos del navegador.");
+    }
+}
+
+function cerrarCamara(){
+    document.getElementById("modalCamara").style.display="none";
+    if(stream){ stream.getTracks().forEach(t=>t.stop()); }
+}
+
+function tomarFoto(){
+    let video=document.getElementById("videoCamara");
+    let temp=document.createElement("canvas");
+    temp.width=video.videoWidth;
+    temp.height=video.videoHeight;
+    temp.getContext("2d").drawImage(video,0,0);
+
+    let img=temp.toDataURL("image/png");
+
+    if(tipoCaptura==="foto") fotoGuardada=img;
+    if(tipoCaptura==="huella") huellaGuardada=img;
+    if(tipoCaptura==="documento") documentoGuardado=img;
+
+    alert("Captura realizada ✔️");
+    cerrarCamara();
+}
+
+function guardarFoto(){ alert("Foto guardada ✔️"); }
+function guardarHuella(){ alert("Huella guardada ✔️"); }
+function guardarDocumento(){ alert("Documento guardado ✔️"); }
+
+/* BOTÓN FINAL */
+function concluirRegistro(){
+    alert("✔ Registro completado correctamente");
+}
+
+</script>
+
+</body>
+</html>
